@@ -7,3 +7,14 @@
 # Neovim
 *.swp
 *.swo
+
+# Maven
+target/
+
+# Java
+*.class
+
+# Other
+.classpath
+.project
+.settings/
