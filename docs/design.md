@@ -4,11 +4,12 @@
 
 Scythe is a distributed system thah gathers idle computational capacity across office workstations into a shared logical cluster, without requiring dedicated servers.
 
-Every computer in the network runs the same software and acts as a **Node**. At a logical level, a node operates across three distinct roles depending on the situation:
+Every computer in the network runs the same software and acts as a **Node**. At a logical level, a node can take on two roles, even at the same time:
 
-* **Requester (Client):** Submits computational jobs to the network and retrieves the final results.
-* **Worker (Executor):** Lends unused local hardware (CPU, RAM, GPU) to run jobs assigned by the network, while ensuring the computer remains responsive and safe for its primary user.
-* **Coordinator (Leader):** Only one active node takes on this role at any given time. It receives incoming jobs, tracks which nodes have free resources, assigns tasks, and handles reassignments if a node disconnects or stops sharing.
+* **Requester (Client):** Submits computational jobs, chooses the Worker for each one, reassigns them if a Worker disconnects or stops sharing, and retrieves the final results.
+* **Worker (Executor):** Lends unused local hardware (CPU, RAM) to run the jobs in its own queue, while ensuring the computer remains responsive and safe for its primary user.
+
+There is no central coordinator: each node makes its own scheduling decisions.
 
 ## 2. Logical Node Architecture
 
@@ -16,8 +17,9 @@ Every computer in the network runs the same software and acts as a **Node**. At 
 2. **Local Guardian:** Monitors local hardware usage and manages execution.
 3. **Executor:** Runs the assigned computational tasks in the background.
 4. **State:** Saves checkpoints of paused jobs.
-5. **Network:** Discovers other active computers on the network, shares availability updates, and elects a new Coordinator if the current one goes offline.
-6. **Controller (Active only on Coordinator):** Manages the job queue and matches jobs to available Workers.
+5. **Network:** Discovers other active computers on the network and exchanges heartbeats with them.
+6. **Scheduler:** Chooses the Worker for each submitted job, based on the heartbeats received from the other nodes.
+7. **Job Queue:** Holds the jobs waiting to run on the local Worker.
 
 ## 3. Functional Requirements
 
@@ -32,8 +34,10 @@ Every computer in the network runs the same software and acts as a **Node**. At 
 
 ### Workstation Protection & Preemption
 6. **Residual Capacity Sharing:** Each Worker measures free hardware capacity in real time and can run guest jobs alongside light owner activity.
-7. **Automatic Preemption & Checkpointing:** If local usage becomes too high for the owner, the Worker pauses the guest job, saves a checkpoint, and returns it to the Controller.
-8. **Checkpoint Resume:** A paused job is reassigned to another free Worker and continues running from its last saved checkpoint.
+7. **Automatic Preemption & Checkpointing:** If local usage becomes too high for the owner, the Worker pauses the guest job, saves a checkpoint, and returns it to the Requester.
+8. **Checkpoint Resume:** The Requester reassigns a paused job to another available Worker, where it continues running from its last saved checkpoint.
 
-### Cluster Coordination
-9. **Dynamic Coordinator Election:** Active nodes automatically elect a single Coordinator; if the Coordinator goes offline, the remaining nodes elect a replacement without losing queued jobs.
+### Distributed Scheduling
+9. **Heartbeats:** Each node periodically sends the other nodes its queue length and the hardware information needed for scheduling.
+10. **Worker Selection:** The submitting node chooses the Worker using the heartbeats and the round-trip time.
+11. **Worker Failure:** If a Worker goes offline, the Requester resubmits the jobs it had sent to that Worker.
