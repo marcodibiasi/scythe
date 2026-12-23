@@ -11,6 +11,8 @@ public record MonteCarloPiParameters(long samples, long seed) implements JobPara
     /**
      * Validates the parameters.
      *
+     * @param samples the number of random points to draw
+     * @param seed the seed of the random generator
      * @throws IllegalArgumentException if {@code samples} is not greater than 0
      */
     public MonteCarloPiParameters {

@@ -29,6 +29,12 @@ public record JobSpecification(
      * Validates the specification. Public so a received specification can be rebuilt with its
      * existing ID; new jobs use {@link #create(JobDefinition, JobParameters, double, long)}.
      *
+     * @param jobId the job's ID
+     * @param parameters the job's parameters
+     * @param cpuLimitCores the most CPU the job may use, in cores; decimals allowed
+     * @param ramLimitBytes the most memory the job may use, in bytes
+     * @param estimatedRamBytes the memory the job is estimated to need, in bytes
+     * @param estimatedCostOperations the estimated work of the job, in basic arithmetic operations
      * @throws NullPointerException if {@code jobId} or {@code parameters} is {@code null}
      * @throws IllegalArgumentException if a limit or estimate is out of range, or the estimated RAM
      *     exceeds the RAM limit

@@ -16,6 +16,9 @@ public record MatrixMultiplicationParameters(int size, MatrixInputSource inputSo
     /**
      * Validates the parameters.
      *
+     * @param size the side length n of the two n x n input matrices
+     * @param inputSource where the input matrices come from
+     * @param seed the seed of the random generator, or {@code null} for {@link MatrixInputSource#FORMULA}
      * @throws IllegalArgumentException if {@code size} is not greater than 0, if the source is
      *     {@link MatrixInputSource#SEED} without a seed, or {@link MatrixInputSource#FORMULA} with one
      * @throws NullPointerException if {@code inputSource} is {@code null}
