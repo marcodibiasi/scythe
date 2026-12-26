@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# A new push to a PR cancels the run still in progress; runs on main are not interrupted.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Compile and lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      # Any compiler warning fails this step (see -Xlint in pom.xml).
+      - name: Compile main and test code
+        run: mvn --batch-mode test-compile "-Dmaven.compiler.failOnWarning=true"
+
+  test:
+    name: Unit tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      # Keep the other systems running when one fails, to see every broken platform at once.
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest # Linux x86_64
+          - ubuntu-24.04-arm # Linux ARM64
+          - macos-latest # macOS ARM64
+          - windows-latest # Windows x86_64
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      # Line coverage below 90% fails this step (see jacoco-maven-plugin in pom.xml).
+      - name: Run unit tests with coverage
+        run: mvn --batch-mode verify
+      - name: Write coverage summary
+        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
+        run: |
+          report=target/site/jacoco/jacoco.csv
+          # No report when the build failed before the tests passed.
+          [ -f "$report" ] || exit 0
+          awk -F, '
+            BEGIN { print "| Class | Lines | Covered |"; print "| --- | ---: | ---: |" }
+            NR > 1 {
+              total = $8 + $9; lines += total; covered += $9
+              if (total) printf "| %s.%s | %d | %.0f%% |\n", $2, $3, total, 100 * $9 / total
+            }
+            END { if (lines) printf "| **Total** | **%d** | **%.0f%%** |\n", lines, 100 * covered / lines }
+          ' "$report" >> "$GITHUB_STEP_SUMMARY"
