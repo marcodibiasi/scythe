@@ -6,6 +6,7 @@ Distributed, opportunistic HPC system for office networks: harvests idle CPU/RAM
 
 - Build: `mvn compile`
 - Test: `mvn test`
+- Test with the coverage check CI runs (at least 90% of lines): `mvn verify`
 - Package: `mvn package`
 
 ## Docs
